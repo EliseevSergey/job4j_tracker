@@ -89,7 +89,7 @@ public class SqlTracker implements Store {
     public List<Item> findAll() {
         List<Item> rsl = new ArrayList<>();
         try (Statement st = cn.createStatement()) {
-            st.execute("select * from items");
+            st.execute("select id, name, created from items");
             ResultSet resultSet = st.getResultSet();
             while (resultSet.next()) {
                 Item item = new Item(resultSet.getString(2));
@@ -107,7 +107,7 @@ public class SqlTracker implements Store {
     public List<Item> findByName(String key) {
         List<Item> rsl = new ArrayList<>();
         try (PreparedStatement ps = cn.prepareStatement(
-                "select * from items where name = ?")) {
+                "select id, name, created from items where name = ?")) {
             ps.setString(1, key);
             try (ResultSet resultSet = ps.executeQuery()) {
                 while (resultSet.next()) {
@@ -127,7 +127,7 @@ public class SqlTracker implements Store {
     public Item findById(Integer id) {
         Item rsl = new Item("PLUG");
         try (PreparedStatement ps = cn.prepareStatement(
-                "select * from items where id = ?")) {
+                "select id, name, created from items where id = ?")) {
                 ps.setInt(1, id);
                 try (ResultSet resultSet = ps.executeQuery()) {
                     if (resultSet.next()) {

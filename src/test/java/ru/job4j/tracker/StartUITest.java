@@ -128,8 +128,11 @@ public class StartUITest {
         Output out = new StubOutput();
         MemTracker memTracker = new MemTracker();
         Item first = memTracker.add(new Item("First"));
+        first.setCreated(first.getCreated().withNano(0));
         Item second = memTracker.add(new Item("Second"));
+        first.setCreated(second.getCreated().withNano(0));
         Item third = memTracker.add(new Item("Third"));
+        third.setCreated(second.getCreated().withNano(0));
         Input in = new StubInput(new String[]{"0", "1"});
         List<UserAction> actions = new ArrayList<>();
         actions.add(new ShowAllAction(out));

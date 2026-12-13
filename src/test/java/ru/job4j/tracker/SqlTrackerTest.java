@@ -37,7 +37,7 @@ public class SqlTrackerTest {
         connection.close();
     }
 
-    @AfterEach
+    @BeforeEach
     public void wipeTable() throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("delete from items")) {
             statement.execute();

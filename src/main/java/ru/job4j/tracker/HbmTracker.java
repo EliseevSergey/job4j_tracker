@@ -10,9 +10,20 @@ import java.util.List;
 
 public class HbmTracker implements Store, AutoCloseable {
     private final StandardServiceRegistry registry = new StandardServiceRegistryBuilder()
-            .configure().build();
+            .configure(isTestEnvironment() ? "hibernate.cfg.test.xml" : "hibernate.cfg.xml")
+            .build();
+
     private final SessionFactory sf = new MetadataSources(registry)
             .buildMetadata().buildSessionFactory();
+
+    private static boolean isTestEnvironment() {
+        for (StackTraceElement element : Thread.currentThread().getStackTrace()) {
+            if (element.getClassName().contains("Test")) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     @Override
     public Item add(Item item) {
