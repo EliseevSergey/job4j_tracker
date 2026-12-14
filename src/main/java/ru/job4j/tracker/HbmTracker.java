@@ -9,12 +9,29 @@ import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import java.util.List;
 
 public class HbmTracker implements Store, AutoCloseable {
-    private final StandardServiceRegistry registry = new StandardServiceRegistryBuilder()
-            .configure(isTestEnvironment() ? "hibernate.cfg.test.xml" : "hibernate.cfg.xml")
-            .build();
+    private final StandardServiceRegistry registry;
+    private final SessionFactory sf;
 
-    private final SessionFactory sf = new MetadataSources(registry)
-            .buildMetadata().buildSessionFactory();
+    public HbmTracker() {
+        StandardServiceRegistryBuilder builder = new StandardServiceRegistryBuilder()
+                .configure(isTestEnvironment() ? "hibernate.cfg.test.xml" : "hibernate.cfg.xml");
+
+        String url = System.getenv("JDBC_URL");
+        if (url != null) {
+            builder.applySetting("hibernate.connection.url", url);
+        }
+        String username = System.getenv("JDBC_USERNAME");
+        if (username != null) {
+            builder.applySetting("hibernate.connection.username", username);
+        }
+        String password = System.getenv("JDBC_PASSWORD");
+        if (password != null) {
+            builder.applySetting("hibernate.connection.password", password);
+        }
+
+        registry = builder.build();
+        sf = new MetadataSources(registry).buildMetadata().buildSessionFactory();
+    }
 
     private static boolean isTestEnvironment() {
         for (StackTraceElement element : Thread.currentThread().getStackTrace()) {
