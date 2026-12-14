@@ -21,6 +21,11 @@ services:
       - JDBC_PASSWORD=password
     depends_on:
       - db
-    command: sh -c "mvn liquibase:update -Pdocker && java -jar target/tracker.jar"
+    command: |
+      sh -c "mvn liquibase:update -Pdocker && \
+             java -Ddb.url=${JDBC_URL} \
+                  -Ddb.username=${JDBC_USERNAME} \
+                  -Ddb.password=${JDBC_PASSWORD} \
+                  -jar target/tracker.jar"
     stdin_open: true
     tty: true
