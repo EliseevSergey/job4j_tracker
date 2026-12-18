@@ -1,10 +1,10 @@
 # job4j_tracker
-Консольное приложение(Package tracker).\
-Работает как с памятью, так и базой данных pSql. через Hibernete \
-Есть покрытие тестами с применением jUnit, Liquibase.
+Консольное приложение (Package tracker).\
+Работает как с памятью, так и с базой данных PostgreSQL через **Hibernate**.\
+Есть покрытие тестами с применением JUnit, Liquibase.
 
 Программа может:
-1. Добавлять заявку в базу данных. 
+1. Добавлять заявку в базу данных.
 2. Заменять заявку на новую заявку по ID.
 3. Удалять заявку по ID.
 4. Отображать список всех заявок.
@@ -29,7 +29,7 @@ ______________
 
 ## Запуск проекта через Docker Compose
 
-Проект упакован в Docker-образ и взаимодействует с базой данных PostgreSQL через единую сеть Docker Compose.
+Проект собирается по схеме **multi-stage build**: на первом этапе Maven собирает fat-jar, на втором этапе jar запускается на лёгком образе с JRE. Миграции Liquibase выполняются отдельным сервисом перед запуском приложения.
 
 ### Требования
 
@@ -44,9 +44,6 @@ ______________
 
 ```bash
 git clone git@github.com:EliseevSergey/job4j_tracker.git
-
-зайдите в папку
-
 cd job4j_tracker
 ```
 
@@ -56,27 +53,20 @@ cd job4j_tracker
 docker-compose build
 ```
 
-3. Запустите контейнер базы данных в фоновом режиме:
+3. Запустите базу данных, миграции и приложение. Для консольного приложения удобно сначала поднять `db` и `liquibase` в фоне, а затем запустить приложение в интерактивном режиме:
 
 ```bash
-docker-compose up -d db
+docker-compose up -d db liquibase
+docker-compose run --rm job4j_tracker
 ```
 
-Подождите пока PostgreSQL инициализируется (статус контейнера `tracker-db` должен быть `Up`).
-Проверить статус можно командой:
-
+Подождите, пока PostgreSQL инициализируется и Liquibase применит миграции. Проверить статус контейнеров можно командой:
 
 ```bash
 docker-compose ps
 ```
 
-4. Запустите приложение:
-
-```bash
-docker-compose run --rm job4j_tracker
-```
-
-При запуске автоматически выполнятся миграции Liquibase, после чего откроется консольное меню приложения:
+4. После запуска откроется консольное меню приложения:
 
 ```text
 Menu.
@@ -103,8 +93,11 @@ docker-compose down
 
 ### Как работает
 
-* Сервис `db` (PostgreSQL) хранит данные в томе `./db_data`.
-* Сервис `job4j_tracker` собирается из `Dockerfile` на базе `maven:3.8.5-openjdk-17`, скачивает зависимости, собирает fat-jar(maven shade plugin) и запускается.
-* Работа с базой данных осуществляется через **Hibernate** (`SessionFactory`). Конфигурация загружается из `hibernate.cfg.xml` (или `hibernate.cfg.test.xml` для тестов(H2)).
+* Сервис `db` (PostgreSQL 16) хранит данные в томе `./db_data`.
+* Сервис `liquibase` использует образ `maven:3.8.5-openjdk-17`, монтирует исходники проекта и выполняет `mvn liquibase:update -Pdocker`. Переменные окружения `JDBC_URL`, `JDBC_USERNAME`, `JDBC_PASSWORD` передаются в контейнер и используются Maven-профилем `docker`.
+* Сервис `job4j_tracker` собирается по **multi-stage** `Dockerfile`:
+    * этап 1 (`maven:3.8.5-openjdk-17`) — `mvn clean package`, на выходе `target/tracker.jar`;
+    * этап 2 (`eclipse-temurin:17-jre`) — копируется только `tracker.jar`, запуск через `java -jar app.jar`.
+* Работа с базой данных осуществляется через **Hibernate** (`SessionFactory`). Конфигурация загружается из `hibernate.cfg.xml` (или `hibernate.cfg.test.xml` для тестов на H2).
 * Класс `HbmTracker` при инициализации читает переменные окружения `JDBC_URL`, `JDBC_USERNAME`, `JDBC_PASSWORD` и применяет их через `StandardServiceRegistryBuilder.applySetting(...)`, что позволяет подключаться к базе `db:5432` внутри Docker-сети.
-* Миграции Liquibase применяются автоматически перед запуском приложения (`mvn liquibase:update -Pdocker`).
+* Миграции Liquibase применяются сервисом `liquibase` до старта приложения (за счёт `depends_on`).
